@@ -1,0 +1,107 @@
+{
+    "name": "wtroiano/provider-events",
+    "description": "Receive, deduplicate and process verified provider events in Laravel.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "William Troiano"
+        }
+    ],
+    "require": {
+        "php": "^8.5",
+        "ext-mbstring": "*",
+        "illuminate/auth": "^13.0",
+        "illuminate/collections": "^13.0",
+        "illuminate/config": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/container": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/encryption": "^13.0",
+        "illuminate/events": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/log": "^13.0",
+        "illuminate/queue": "^13.0",
+        "illuminate/support": "^13.0",
+        "symfony/http-foundation": "^7.4 || ^8.0",
+        "symfony/uid": "^7.4 || ^8.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.27",
+        "orchestra/testbench": "^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-type-coverage": "^4.0",
+        "phpstan/phpstan": ">=2.1.46 <2.4",
+        "rector/rector": "^2.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "WTroiano\\ProviderEvents\\": [
+                "src/Services/",
+                "src/Data/",
+                "src/Enums/",
+                "src/Queries/",
+                "src/Requests/",
+                "src/Results/",
+                "src/Providers/"
+            ],
+            "WTroiano\\ProviderEvents\\Contracts\\": "src/Contracts/",
+            "WTroiano\\ProviderEvents\\Events\\": "src/Events/",
+            "WTroiano\\ProviderEvents\\Internal\\": "src/Internal/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "WTroiano\\ProviderEvents\\ProviderEventsServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": [
+            "@test:lint",
+            "@test:types",
+            "@test:type-coverage",
+            "@test:coverage"
+        ],
+        "test:lint": [
+            "pint --test",
+            "rector process --dry-run"
+        ],
+        "test:types": "phpstan analyse --memory-limit=512M",
+        "test:type-coverage": "@php -d memory_limit=512M vendor/bin/pest --type-coverage --min=100",
+        "test:coverage": "@php -d pcov.directory=. -d 'pcov.exclude=~/(vendor|tests)/~' vendor/bin/pest --coverage --exactly=100.0"
+    },
+    "archive": {
+        "exclude": [
+            "/.env",
+            "/.env.testing",
+            "/.env.testing.example",
+            "/.gitattributes",
+            "/.github",
+            "/.gitignore",
+            "/.phpunit.cache",
+            "/artisan",
+            "/composer.lock",
+            "/phpstan.neon",
+            "/phpunit.xml",
+            "/pint.json",
+            "/rector.php",
+            "/tests",
+            "/vendor"
+        ]
+    }
+}

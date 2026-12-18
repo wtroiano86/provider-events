@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Lerd invokes "artisan test" in package checkouts.
+if (($argv[1] ?? null) === 'test') {
+    array_splice($argv, 1, 1);
+    $argv[0] = __DIR__.'/vendor/bin/pest';
+    $_SERVER['argv'] = $argv;
+    $_SERVER['argc'] = count($argv);
+    require $argv[0];
+    exit;
+}
+require __DIR__.'/vendor/bin/testbench';

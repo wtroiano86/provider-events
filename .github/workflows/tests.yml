@@ -1,0 +1,67 @@
+name: Provider Events
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite
+          coverage: pcov
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer validate --strict
+      - run: composer dump-autoload --optimize --strict-psr
+      - run: composer test
+  consumer:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [sqlite, mysql, pgsql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: smoke
+          MYSQL_ROOT_PASSWORD: test-only
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: smoke
+          POSTGRES_PASSWORD: test-only
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, pdo_mysql, pdo_pgsql
+          coverage: none
+      - run: composer archive --format=zip --file=provider-events --dir="$RUNNER_TEMP"
+      - run: composer create-project laravel/laravel "$RUNNER_TEMP/app" '^13.0' --no-interaction --no-dev
+      - name: Check installation, delivery races and retention
+        env:
+          DB_CONNECTION: ${{ matrix.engine }}
+        run: |
+          cd "$RUNNER_TEMP/app"
+          if [ "$DB_CONNECTION" != sqlite ]; then
+            export DB_DATABASE=smoke DB_HOST=127.0.0.1 DB_PASSWORD=test-only
+            if [ "$DB_CONNECTION" = mysql ]; then
+              export DB_USERNAME=root
+            else
+              export DB_USERNAME=postgres
+            fi
+          fi
+          sh "$GITHUB_WORKSPACE/tests/smoke.sh" "$RUNNER_TEMP/provider-events.zip"
+      - name: Verify Laravel Boost resources in the installed archive
+        if: matrix.engine == 'sqlite'
+        run: |
+          cd "$RUNNER_TEMP/app"
+          sh "$GITHUB_WORKSPACE/tests/boost.sh"
