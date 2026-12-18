@@ -11,6 +11,7 @@ final readonly class ResumeEvent
         public string $eventId,
         public int $expectedRevision,
         public ?Scope $scope = null,
+        public bool $technicalOnly = false,
     ) {
         Internal\Support\Guard::text($integration, 100);
         Internal\Support\Guard::id($eventId);

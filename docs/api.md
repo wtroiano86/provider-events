@@ -67,6 +67,8 @@ A package hold such as `unsupported_version` can have a null decision. `Processi
 
 ## Scoped queries
 
+For multiple authorized scopes, richer details, retained evidence and technical retries, see [Event search and inspection](event-search.md).
+
 All inputs below start with `integration`. Pass the exact `scope` after any ID or key. Page queries also accept `limit` (default 50, range 1–100) and `cursor` (default null). Lookups return null for missing or out-of-scope records. Invalid inputs and malformed or mismatched cursors raise `InvalidArgumentException`.
 
 | Service method | Input | Result |
@@ -106,7 +108,7 @@ Authorize each operation separately. See [review procedures](operations.md#revie
 
 | Service method | Input after integration | Effect |
 | --- | --- | --- |
-| `Events::resume` | `ResumeEvent` with `eventId, expectedRevision, scope` | Reset cycle budget and queue a compatible hold |
+| `Events::resume` | `ResumeEvent` with `eventId, expectedRevision, scope, technicalOnly = false` | Reset cycle budget and queue a compatible hold |
 | `Events::dismiss` | `DismissEvent` with `eventId, expectedRevision, reason, scope` | Permanently close the hold |
 | `Receipts::acknowledgeConflict` | `ReceiptLookup` with `id, scope` | Mark an unresolved conflict acknowledged |
 | `Receipts::resolveConflict` | `ResolveConflict` with `receiptId, scope, reason, reviewerReference` | Close an open conflict and start receipt retention |

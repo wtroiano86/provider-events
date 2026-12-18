@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.0 — 2026-12-18
+
+- Add [scoped search, event details and redacted evidence inspection](docs/event-search.md). Existing tables and encrypted evidence need no migration.
+- Add an optional technical-only guard to `ResumeEvent` for exhausted attempts. Existing manual review calls retain their defaults.
+
 ## v1.0.0 — 2026-12-17
 
 First stable release for PHP 8.5 and Laravel 13. The public PHP API starts at v1 and encrypted evidence uses storage format 1.

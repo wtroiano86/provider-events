@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace WTroiano\ProviderEvents\Internal\Persistence;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use WTroiano\ProviderEvents\Channel;
 use WTroiano\ProviderEvents\ConflictStatus;
 use WTroiano\ProviderEvents\DecisionType;
 use WTroiano\ProviderEvents\Disposition;
+use WTroiano\ProviderEvents\EventListing;
 use WTroiano\ProviderEvents\EventPage;
+use WTroiano\ProviderEvents\EventSearch;
+use WTroiano\ProviderEvents\EventSearchPage;
 use WTroiano\ProviderEvents\EventSummary;
 use WTroiano\ProviderEvents\Internal\Support\Guard;
 use WTroiano\ProviderEvents\Internal\Support\Time;
 use WTroiano\ProviderEvents\ReceiptPage;
 use WTroiano\ProviderEvents\ReceiptSummary;
+use WTroiano\ProviderEvents\Scope;
 use WTroiano\ProviderEvents\Status;
 
 final class Pages
@@ -89,7 +94,53 @@ final class Pages
     /** @return ($receipts is true ? ReceiptPage : EventPage) */
     public static function page(Builder $query, int $limit, ?string $cursor, bool $receipts = false): EventPage|ReceiptPage
     {
-        $filter = hash('sha256', json_encode([$query->toSql(), $query->getBindings()], JSON_THROW_ON_ERROR));
+        [$rows, $next] = self::rows($query, $limit, $cursor, $receipts ? self::RECEIPT : self::EVENT, $receipts);
+
+        return $receipts ? new ReceiptPage(
+            array_values($rows->map(static fn (\stdClass $row): ReceiptSummary => self::receipt(new Record($row)))->all()),
+            $next,
+        ) : new EventPage(
+            array_values($rows->map(static fn (\stdClass $row): EventSummary => self::event(new Record($row)))->all()),
+            $next,
+        );
+    }
+
+    public static function listing(Record $row): EventListing
+    {
+        return new EventListing(
+            self::event($row),
+            $row->integration,
+            new Scope($row->tenant, $row->account),
+            $row->kind,
+            $row->version,
+            Time::optional($row->occurred_at),
+        );
+    }
+
+    public static function search(Store $store, EventSearch $input): EventSearchPage
+    {
+        [$rows, $next] = self::rows(Search::query($store, $input), $input->limit, $input->cursor, [
+            ...self::EVENT, 'integration', 'tenant', 'account', 'kind', 'version', 'occurred_at',
+        ], keys: Search::keys($input));
+
+        return new EventSearchPage(
+            array_values($rows->map(static fn (\stdClass $row): EventListing => self::listing(new Record($row)))->all()),
+            $next,
+        );
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @param  array<string,array<string,string>>|null  $keys
+     * @return array{Collection<int,\stdClass>, ?string}
+     */
+    private static function rows(Builder $query, int $limit, ?string $cursor, array $columns, bool $receipts = false, ?array $keys = null): array
+    {
+        $signature = [$query->toSql(), $query->getBindings()];
+        if ($keys !== null) {
+            $signature[] = $keys;
+        }
+        $filter = hash('sha256', json_encode($signature, JSON_THROW_ON_ERROR));
         $table = $receipts ? 'provider_event_receipts.' : 'provider_events.';
         $time = $table.'received_at';
         $id = $table.'id';
@@ -112,7 +163,8 @@ final class Pages
             }
             $query->where(static fn (Builder $q) => $q->where($time, '<', $data[1])->orWhere(static fn (Builder $q) => $q->where($time, $data[1])->where($id, '<', $data[2])));
         }
-        $rows = $query->orderByDesc($time)->orderByDesc($id)->limit($limit + 1)->get($receipts ? self::RECEIPT : self::EVENT);
+        $query->orderByDesc($time)->orderByDesc($id)->limit($limit + 1)->select($columns);
+        $rows = ($keys === null ? $query : Search::merge($query, $keys))->get();
         $next = null;
         if ($rows->count() > $limit) {
             $rows->pop();
@@ -120,12 +172,6 @@ final class Pages
             $next = Crypt::encryptString(json_encode([$filter, $last->received_at, $last->id], JSON_THROW_ON_ERROR));
         }
 
-        return $receipts ? new ReceiptPage(
-            array_values($rows->map(static fn (\stdClass $row): ReceiptSummary => self::receipt(new Record($row)))->all()),
-            $next,
-        ) : new EventPage(
-            array_values($rows->map(static fn (\stdClass $row): EventSummary => self::event(new Record($row)))->all()),
-            $next,
-        );
+        return [$rows, $next];
     }
 }

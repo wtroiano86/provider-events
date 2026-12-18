@@ -10,6 +10,7 @@ Receive signed callbacks, keep a receipt for each verified delivery, and deliver
 | Integrate tenants, browser returns and custom responses | [Advanced integrations](docs/advanced.md) |
 | Find service methods, request fields, outcomes and notifications | [Public API](docs/api.md) |
 | Set queue budgets, retry limits and retention | [Configuration and monitoring](docs/configuration.md) |
+| Search events, inspect evidence and retry technical failures | [Event search](docs/event-search.md) |
 | Inspect conflicts, resume holds and prune evidence | [Operations](docs/operations.md) |
 | Verify a delivery and test failure modes | [Testing](docs/testing.md) |
 | Diagnose HTTP errors and stuck deliveries | [Troubleshooting](docs/troubleshooting.md) |
@@ -18,10 +19,10 @@ Receive signed callbacks, keep a receipt for each verified delivery, and deliver
 
 ## Record a check-in
 
-The v1.0.0 guide targets Laravel 13, PHP 8.5 and the mbstring extension. Use the registry command below when v1 is available in your Composer repository.
+The v1.1.0 guide targets Laravel 13, PHP 8.5 and the mbstring extension. Use the registry command below when v1 is available in your Composer repository.
 
 ```sh
-composer require wtroiano/provider-events:^1.0
+composer require wtroiano/provider-events:^1.1
 php artisan vendor:publish --tag=provider-events-migrations
 php artisan migrate
 ```
@@ -88,7 +89,7 @@ Both responses have HTTP 200 and an empty body. Expect one completed event, one 
 | 8.5 | 13 | MySQL 8.4 | Installed consumer and concurrent callbacks |
 | 8.5 | 13 | PostgreSQL 18 | Installed consumer and concurrent callbacks |
 
-These combinations were verified locally for v1.0.0. Run `composer install` and `composer test` for the package gates. The development constraint on PHPStan keeps the Pest type coverage plugin compatible. CI also installs the archive in an isolated Laravel application.
+These combinations were verified locally for v1.1.0. Run `composer install` and `composer test` for the package gates. The development constraint on PHPStan keeps the Pest type coverage plugin compatible. CI also installs the archive in an isolated Laravel application.
 
 ## License
 

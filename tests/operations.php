@@ -41,6 +41,14 @@ if ($action === 'conflict') {
         || $events->find(new P\EventLookup('classroom', $row->id, new P\Scope(account: 'East'))) !== null) {
         throw new RuntimeException('Conflict or exact scope failed');
     }
+    $allowed = [new P\StatusQuery('classroom', $scope), new P\StatusQuery('classroom')];
+    $page = $events->search(new P\EventSearch($allowed, externalId: '781', activityId: '54', kind: 'attendance.recorded', hasConflicts: true));
+    $detail = $events->details(new P\EventLookup('classroom', $row->id, $scope));
+    if (count($page->items) !== 1 || $page->items[0]->summary->id !== $row->id
+        || $detail?->event->summary->status !== P\Status::Completed || $detail->technicalRetryEligible
+        || $events->search(new P\EventSearch($allowed, kind: 'Attendance.recorded'))->items !== []) {
+        throw new RuntimeException('Scoped event search or details failed');
+    }
     DB::table('provider_events')->where('id', $row->id)->update(['payload_expires_at' => 1]);
     exit;
 }

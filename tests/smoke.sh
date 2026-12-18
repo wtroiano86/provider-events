@@ -3,7 +3,7 @@ set -eu
 # Run in a disposable fresh Laravel 13 project. Argument is the absolute archive path.
 archive=$1
 unzip -p "$archive" composer.json > package.json.tmp
-php -r '$p=json_decode(file_get_contents("package.json.tmp"),true,flags:JSON_THROW_ON_ERROR);$p["version"]="1.0.0";$p["dist"]=["type"=>"zip","url"=>$argv[1],"shasum"=>sha1_file($argv[1])];echo json_encode(["type"=>"package","package"=>$p],JSON_THROW_ON_ERROR);' "$archive" > repository.json
+php -r '$p=json_decode(file_get_contents("package.json.tmp"),true,flags:JSON_THROW_ON_ERROR);$p["version"]="1.1.0";$p["dist"]=["type"=>"zip","url"=>$argv[1],"shasum"=>sha1_file($argv[1])];echo json_encode(["type"=>"package","package"=>$p],JSON_THROW_ON_ERROR);' "$archive" > repository.json
 # A Laravel host replaces every Illuminate component and can hide missing dependencies.
 if [ "${DB_CONNECTION:-sqlite}" = sqlite ]; then
     mkdir components
@@ -11,12 +11,12 @@ if [ "${DB_CONNECTION:-sqlite}" = sqlite ]; then
         cd components
         echo '{"name":"tests/components","conflict":{"laravel/framework":"*"}}' > composer.json
         composer config repositories.provider-events "$(cat ../repository.json)"
-        composer require wtroiano/provider-events:1.0.0 --no-interaction --update-no-dev
+        composer require wtroiano/provider-events:1.1.0 --no-interaction --update-no-dev
     )
     php "$(dirname "$0")/components.php"
 fi
 composer config repositories.provider-events "$(cat repository.json)"
-composer require wtroiano/provider-events:1.0.0 --no-interaction --update-no-dev --no-cache
+composer require wtroiano/provider-events:1.1.0 --no-interaction --update-no-dev --no-cache
 cp vendor/wtroiano/provider-events/examples/[A-Z]*.php app/
 cp vendor/wtroiano/provider-events/examples/create_attendance.php database/migrations/2026_12_01_000001_create_attendance.php
 sed -i '/return \[/a\    App\\ClassroomServiceProvider::class,' bootstrap/providers.php

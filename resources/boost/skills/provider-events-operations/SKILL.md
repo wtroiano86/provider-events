@@ -9,6 +9,8 @@ Start with read-only diagnostics. Identify the environment and authorized scope.
 
 ## Trace delivery
 
+- Use `Events::search` with an `EventSearch` built from host-authorized `StatusQuery` pairs. Read `Events::details` and `Receipts::forEvent` in the exact scope. Bind `Contracts\EventEvidencePolicy` for authorized, redacted `EventInspector::inspect` calls.
+- For exhausted technical failures check `technicalRetryEligible` and pass `technicalOnly: true` to `ResumeEvent` with the reviewed revision. A general resume can also release application holds.
 - For pending work compare the oldest age with configured backoff and grace. Check worker connection, queue name, scheduler and failed jobs. A sync queue leaves delayed retries for recovery. An HTTP 200 alone says nothing about handler completion.
 - For expired leases inspect handler latency, worker timeout, queue reservation timeout and package lease. Confirm host idempotency before recovery. Recovery can execute a handler inline on sync queues.
 - For holds load `Events::held` with a scoped `ReviewQuery`. Check enabled registration, supported versions, readable evidence, handler binding and previous effects before resuming. Reload after `Stale`. A committed `Changed` resume may still need recovery after queue failure.

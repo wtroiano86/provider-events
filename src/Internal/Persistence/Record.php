@@ -15,6 +15,12 @@ final class Record
 
     public private(set) string $event_key;
 
+    public private(set) ?string $activity_key = null;
+
+    public private(set) string $kind;
+
+    public private(set) ?int $occurred_at = null;
+
     public private(set) string $fingerprint;
 
     public private(set) string $original_digest;
